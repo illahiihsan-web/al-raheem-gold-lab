@@ -1,1 +1,0 @@
-# al-raheem-gold-lab
