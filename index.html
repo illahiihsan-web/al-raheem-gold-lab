@@ -292,4 +292,244 @@
                         </div>
                     </div>
 
-                    <!-- Soft
+                    <!-- Software Developer Credit Footer -->
+                    <div class="mt-4 pt-2 border-t border-dashed border-slate-200 flex flex-wrap justify-between items-center gap-2 text-[10px] text-slate-400">
+                        <span>Software Developed by: <strong class="text-slate-600">Mr. Ihsan Ullah</strong></span>
+                        <span class="font-mono">Ph: <strong class="text-slate-600">0332-5557587</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- VIEW 2: RECORDS HISTORY -->
+    <div id="view-history" class="hidden max-w-7xl mx-auto w-full px-3 sm:px-4 pb-6">
+        <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-5">
+            <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-3 mb-4">
+                <h2 class="text-base font-bold text-slate-800">Saved Test Records</h2>
+                <button type="button" onclick="clearAllRecords()" class="text-xs font-semibold text-red-600 hover:underline">Clear All</button>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs border-collapse">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-700 border-b">
+                            <th class="text-left py-2 px-3">Report ID</th>
+                            <th class="text-left py-2 px-3">Customer</th>
+                            <th class="text-left py-2 px-3">Item</th>
+                            <th class="text-right py-2 px-3">Net Wt (g)</th>
+                            <th class="text-right py-2 px-3">Au %</th>
+                            <th class="text-right py-2 px-3">Carat</th>
+                            <th class="text-center py-2 px-3">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="records-table-body" class="divide-y divide-slate-200 font-mono"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 3: LAB SETTINGS -->
+    <div id="view-settings" class="hidden max-w-3xl mx-auto w-full px-3 sm:px-4 pb-6">
+        <div class="bg-white rounded-2xl shadow-md border border-slate-200 p-5 space-y-4">
+            <h2 class="text-base font-bold text-slate-800 border-b pb-3">Lab Settings</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Lab Name</label>
+                    <input type="text" id="set-lab-name" value="AL RAHEEM GOLD LAB" class="w-full px-3 py-2 text-sm border rounded-lg">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Address / Contacts</label>
+                    <input type="text" id="set-lab-address" value="City Tandlianwala &bull; Zaheer Illahi: 0309-6363245 &bull; Ihtsham Illahi: 0333-3037376" class="w-full px-3 py-2 text-sm border rounded-lg">
+                </div>
+            </div>
+            <button type="button" onclick="saveSettings()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-sm px-4 py-2 rounded-xl">Save Settings</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'al_raheem_gold_records_v1';
+        const SETTINGS_KEY = 'al_raheem_gold_settings_v1';
+
+        function switchTab(tab) {
+            ['test', 'history', 'settings'].forEach(t => {
+                const view = document.getElementById('view-' + t);
+                const btn = document.getElementById('tab-' + t);
+                if (view) view.classList.toggle('hidden', t !== tab);
+                if (btn) {
+                    btn.className = t === tab
+                        ? 'px-4 py-2 rounded-lg font-semibold bg-amber-500 text-slate-950 shadow transition'
+                        : 'px-4 py-2 rounded-lg font-semibold bg-slate-800 text-slate-200 hover:bg-slate-700 transition';
+                }
+            });
+            if (tab === 'history') renderRecords();
+        }
+
+        function onGoldChange() {
+            const au = Math.max(0, Math.min(100, parseFloat(document.getElementById('pct-au').value) || 0));
+            const ag = parseFloat(document.getElementById('pct-ag').value) || 0;
+            const cu = parseFloat(document.getElementById('pct-cu').value) || 0;
+            const zn = parseFloat(document.getElementById('pct-zn').value) || 0;
+            const cd = parseFloat(document.getElementById('pct-cd').value) || 0;
+            if (ag + cu + zn + cd === 0 && au > 0) {
+                const rem = Math.max(0, +(100 - au).toFixed(2));
+                document.getElementById('pct-ag').value = rem.toFixed(2);
+            }
+            updateLiveCertificate();
+        }
+
+        function getRecords() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
+        }
+
+        function updateLiveCertificate() {
+            const records = getRecords();
+            const nextId = 'GL-' + (1001 + records.length);
+            const custName = document.getElementById('cust-name').value.trim() || 'Walk-in Customer';
+            const itemName = document.getElementById('item-name').value.trim() || 'Gold Ring';
+            const grossWt = parseFloat(document.getElementById('gross-wt').value) || 0;
+            const netWt = parseFloat(document.getElementById('net-wt').value) || 0;
+            const au = parseFloat(document.getElementById('pct-au').value) || 0;
+            const ag = parseFloat(document.getElementById('pct-ag').value) || 0;
+            const cu = parseFloat(document.getElementById('pct-cu').value) || 0;
+            const zn = parseFloat(document.getElementById('pct-zn').value) || 0;
+            const cd = parseFloat(document.getElementById('pct-cd').value) || 0;
+            const other = Math.max(0, +(100 - (au + ag + cu + zn + cd)).toFixed(2));
+
+            document.getElementById('pct-other').value = other.toFixed(2);
+
+            const carat = (au / 100) * 24;
+            const ratti = (au / 100) * 96;
+            const pureWt = netWt * (au / 100);
+
+            document.getElementById('display-report-id').textContent = nextId;
+            document.getElementById('cert-report-id').textContent = nextId;
+            document.getElementById('cert-date').textContent = new Date().toLocaleDateString('en-GB');
+            document.getElementById('calc-carat-badge').textContent = carat.toFixed(2) + ' K';
+            document.getElementById('stat-carat').textContent = carat.toFixed(2) + ' K';
+            document.getElementById('stat-ratti').textContent = ratti.toFixed(2);
+            document.getElementById('stat-pure-wt').textContent = pureWt.toFixed(3) + ' g';
+
+            document.getElementById('cert-cust-name').textContent = custName;
+            document.getElementById('cert-item-name').textContent = itemName;
+            document.getElementById('cert-gross-wt').textContent = grossWt.toFixed(3) + ' g';
+            document.getElementById('cert-net-wt').textContent = netWt.toFixed(3) + ' g';
+            document.getElementById('cert-gold-pct').textContent = au.toFixed(2) + ' %';
+            document.getElementById('cert-carat').textContent = carat.toFixed(2) + ' K';
+            document.getElementById('cert-pure-wt').textContent = pureWt.toFixed(3) + ' g';
+            document.getElementById('cert-remarks').textContent = document.getElementById('test-remarks').value.trim() || 'Verified by Computerized XRF Analysis';
+
+            const rows = [
+                ['Gold', 'Au', au],
+                ['Silver', 'Ag', ag],
+                ['Copper', 'Cu', cu],
+                ['Zinc', 'Zn', zn],
+                ['Cadmium', 'Cd', cd],
+                ['Others', 'X', other]
+            ];
+            document.getElementById('cert-elements-body').innerHTML = rows.map(([name, sym, val]) => `
+                <tr>
+                    <td class="py-2 px-3 text-left">${name}</td>
+                    <td class="py-2 px-3 text-center">${sym}</td>
+                    <td class="py-2 px-3 text-right">${val.toFixed(2)} %</td>
+                </tr>
+            `).join('');
+
+            const qrBox = document.getElementById('cert-qr-box');
+            if (qrBox) qrBox.textContent = nextId;
+            document.getElementById('record-count').textContent = records.length;
+        }
+
+        function saveRecord() {
+            const records = getRecords();
+            const entry = {
+                id: 'GL-' + (1001 + records.length),
+                date: new Date().toLocaleDateString('en-GB'),
+                customer: document.getElementById('cust-name').value.trim() || 'Walk-in Customer',
+                phone: document.getElementById('cust-phone').value.trim(),
+                item: document.getElementById('item-name').value.trim() || 'Gold Ring',
+                netWt: parseFloat(document.getElementById('net-wt').value) || 0,
+                au: parseFloat(document.getElementById('pct-au').value) || 0,
+                carat: (((parseFloat(document.getElementById('pct-au').value) || 0) / 100) * 24).toFixed(2) + ' K'
+            };
+            records.unshift(entry);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+            updateLiveCertificate();
+            alert('Record saved: ' + entry.id);
+        }
+
+        function renderRecords() {
+            const records = getRecords();
+            const body = document.getElementById('records-table-body');
+            if (!records.length) {
+                body.innerHTML = '<tr><td colspan="7" class="py-4 text-center text-slate-500">No records saved yet.</td></tr>';
+                return;
+            }
+            body.innerHTML = records.map(r => `
+                <tr>
+                    <td class="py-2 px-3">${r.id}</td>
+                    <td class="py-2 px-3">${r.customer}</td>
+                    <td class="py-2 px-3">${r.item}</td>
+                    <td class="py-2 px-3 text-right">${r.netWt.toFixed(3)}</td>
+                    <td class="py-2 px-3 text-right">${r.au.toFixed(2)}%</td>
+                    <td class="py-2 px-3 text-right">${r.carat}</td>
+                    <td class="py-2 px-3 text-center"><button type="button" onclick="loadRecord('${r.id}')" class="text-amber-700 font-semibold hover:underline">Load</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function loadRecord(id) {
+            const r = getRecords().find(x => x.id === id);
+            if (!r) return;
+            document.getElementById('cust-name').value = r.customer;
+            document.getElementById('cust-phone').value = r.phone || '';
+            document.getElementById('item-name').value = r.item;
+            document.getElementById('net-wt').value = r.netWt;
+            document.getElementById('pct-au').value = r.au;
+            updateLiveCertificate();
+            switchTab('test');
+        }
+
+        function clearAllRecords() {
+            if (!confirm('Delete all saved records?')) return;
+            localStorage.removeItem(STORAGE_KEY);
+            renderRecords();
+            updateLiveCertificate();
+        }
+
+        function saveSettings() {
+            const name = document.getElementById('set-lab-name').value.trim() || 'AL RAHEEM GOLD LAB';
+            const addr = document.getElementById('set-lab-address').value.trim();
+            localStorage.setItem(SETTINGS_KEY, JSON.stringify({ name, addr }));
+            applySettings();
+            alert('Settings saved.');
+        }
+
+        function applySettings() {
+            try {
+                const s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+                if (s.name) {
+                    document.getElementById('header-lab-name').textContent = s.name;
+                    document.getElementById('cert-lab-name').textContent = s.name;
+                    document.getElementById('set-lab-name').value = s.name;
+                }
+                if (s.addr) {
+                    document.getElementById('cert-lab-address').textContent = s.addr;
+                    document.getElementById('set-lab-address').value = s.addr;
+                }
+            } catch {}
+        }
+
+        function shareWhatsApp() {
+            const id = document.getElementById('cert-report-id').textContent;
+            const cust = document.getElementById('cert-cust-name').textContent;
+            const au = document.getElementById('cert-gold-pct').textContent;
+            const carat = document.getElementById('cert-carat').textContent;
+            const msg = `Al Raheem Gold Lab Report (${id})\nCustomer: ${cust}\nPurity: ${au} (${carat})`;
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+        }
+
+        applySettings();
+        updateLiveCertificate();
+    </script>
+</body>
+</html>
